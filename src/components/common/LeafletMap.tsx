@@ -1,0 +1,239 @@
+import React, { useEffect, useRef } from 'react';
+import { useAppState } from '../../context/StateContext';
+import L from 'leaflet';
+
+interface MapProps {
+  height?: string;
+  onSelectIncidentId?: (id: string) => void;
+}
+
+export const LeafletMap: React.FC<MapProps> = ({ height = "100%", onSelectIncidentId }) => {
+  const mapRef = useRef<HTMLDivElement>(null);
+  const leafletInstance = useRef<L.Map | null>(null);
+  const markersGroup = useRef<L.LayerGroup | null>(null);
+
+  const { incidents, ambulances, hospitals, signals, activeIncident, setSelectedIncidentId } = useAppState();
+
+  useEffect(() => {
+    if (!mapRef.current) return;
+
+    if (!leafletInstance.current) {
+      // Default center: Nagpur, Maharashtra
+      const map = L.map(mapRef.current, {
+        center: [21.1250, 79.0600],
+        zoom: 12,
+        zoomControl: false
+      });
+
+      // Add dark tile layer
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+        subdomains: 'abcd',
+        maxZoom: 19
+      }).addTo(map);
+
+      L.control.zoom({ position: 'topright' }).addTo(map);
+
+      markersGroup.current = L.layerGroup().addTo(map);
+      leafletInstance.current = map;
+    }
+
+    return () => {
+      // Keep map instance alive for smooth tab switches
+    };
+  }, []);
+
+  // Update map markers and route polylines whenever telemetry changes
+  useEffect(() => {
+    if (!leafletInstance.current || !markersGroup.current) return;
+
+    const group = markersGroup.current;
+    group.clearLayers();
+
+    // Custom Icon Creators
+    const createHtmlIcon = (htmlContent: string, className = '') => {
+      return L.divIcon({
+        html: htmlContent,
+        className: `custom-leaflet-marker ${className}`,
+        iconSize: [36, 36],
+        iconAnchor: [18, 18],
+        popupAnchor: [0, -18]
+      });
+    };
+
+    // 1. Render Incidents
+    incidents.forEach((inc) => {
+      if (inc.status === 'RESOLVED' || inc.status === 'CANCELLED') return;
+
+      const isSelected = activeIncident?.id === inc.id;
+      const isCritical = inc.severity === 'CRITICAL';
+
+      const iconHtml = `
+        <div class="relative flex items-center justify-center">
+          <div class="w-9 h-9 rounded-full ${isCritical ? 'bg-red-600' : 'bg-amber-500'} flex items-center justify-center text-white font-bold text-xs shadow-lg border-2 ${isSelected ? 'border-white scale-125' : 'border-slate-900'} animate-pulse">
+            💥
+          </div>
+          <div class="absolute -inset-1 rounded-full ${isCritical ? 'bg-red-500/40' : 'bg-amber-500/40'} animate-ping -z-10"></div>
+        </div>
+      `;
+
+      const marker = L.marker([inc.lat, inc.lng], {
+        icon: createHtmlIcon(iconHtml)
+      });
+
+      marker.bindPopup(`
+        <div class="p-2 space-y-1 font-sans">
+          <div class="flex items-center justify-between text-xs font-bold ${isCritical ? 'text-red-400' : 'text-amber-400'}">
+            <span>INCIDENT ${inc.id}</span>
+            <span class="px-1.5 py-0.5 rounded bg-slate-800 text-[10px]">${inc.severity}</span>
+          </div>
+          <div class="text-xs text-slate-200 font-semibold">${inc.locationName}</div>
+          <div class="text-[11px] text-slate-400 font-mono">
+            Impact: ${inc.impactForce}g | Speed: ${inc.speed} km/h
+          </div>
+          <div class="text-[10px] text-slate-400 font-mono">CSI: ${inc.csiScore}/100</div>
+        </div>
+      `);
+
+      marker.on('click', () => {
+        setSelectedIncidentId(inc.id);
+        if (onSelectIncidentId) onSelectIncidentId(inc.id);
+      });
+
+      marker.addTo(group);
+    });
+
+    // 2. Render Ambulances
+    ambulances.forEach((amb) => {
+      const isEnRoute = amb.status === 'EN_ROUTE' || amb.status === 'TRANSPORTING';
+
+      const iconHtml = `
+        <div class="relative flex items-center justify-center">
+          <div class="w-8 h-8 rounded-full ${isEnRoute ? 'bg-blue-600 border-2 border-cyan-300' : 'bg-slate-700 border border-slate-500'} flex items-center justify-center text-white text-xs shadow-md">
+            🚑
+          </div>
+          ${isEnRoute ? '<div class="absolute -inset-1.5 rounded-full bg-blue-500/30 animate-ping -z-10"></div>' : ''}
+        </div>
+      `;
+
+      const marker = L.marker([amb.lat, amb.lng], {
+        icon: createHtmlIcon(iconHtml)
+      });
+
+      marker.bindPopup(`
+        <div class="p-2 font-sans">
+          <div class="text-xs font-bold text-blue-400">${amb.callSign} (${amb.plateNumber})</div>
+          <div class="text-[11px] text-slate-300">Status: <span class="font-bold text-white">${amb.status}</span></div>
+          <div class="text-[11px] text-slate-400 font-mono">ETA: ${amb.eta} | Driver: ${amb.driverName}</div>
+        </div>
+      `);
+
+      marker.addTo(group);
+    });
+
+    // 3. Render Hospitals
+    hospitals.forEach((hosp) => {
+      const isAlerted = hosp.status === 'ALERTED' || hosp.status === 'RECEIVING';
+
+      const iconHtml = `
+        <div class="relative flex items-center justify-center">
+          <div class="w-8 h-8 rounded-lg ${isAlerted ? 'bg-emerald-600 border-2 border-emerald-300 shadow-emerald-500/30' : 'bg-slate-800 border border-slate-700'} flex items-center justify-center text-white text-xs shadow-md">
+            🏥
+          </div>
+        </div>
+      `;
+
+      const marker = L.marker([hosp.lat, hosp.lng], {
+        icon: createHtmlIcon(iconHtml)
+      });
+
+      marker.bindPopup(`
+        <div class="p-2 font-sans">
+          <div class="text-xs font-bold text-emerald-400">${hosp.name}</div>
+          <div class="text-[11px] text-slate-300">Trauma Beds Available: <span class="font-bold text-emerald-400">${hosp.traumaBedsAvailable}</span></div>
+          <div class="text-[11px] text-slate-400 font-mono">ICU: ${hosp.icuCapacity}</div>
+        </div>
+      `);
+
+      marker.addTo(group);
+    });
+
+    // 4. Render Traffic Signals along Green Corridor
+    signals.forEach((sig) => {
+      const isGreen = sig.status === 'GREEN_PRIORITY';
+
+      const iconHtml = `
+        <div class="w-5 h-5 rounded-full ${isGreen ? 'bg-emerald-500 shadow-lg shadow-emerald-500/60 border border-white' : 'bg-red-500/60 border border-slate-700'} flex items-center justify-center text-[9px] font-mono text-white font-bold">
+          ${sig.corridorSequence}
+        </div>
+      `;
+
+      const marker = L.marker([sig.lat, sig.lng], {
+        icon: createHtmlIcon(iconHtml)
+      });
+
+      marker.bindPopup(`
+        <div class="p-2 font-sans text-xs">
+          <div class="font-bold text-slate-200">${sig.name}</div>
+          <div class="font-mono text-[11px] text-slate-400">Signal Priority: <span class="${isGreen ? 'text-emerald-400 font-bold' : 'text-slate-400'}">${sig.status}</span></div>
+        </div>
+      `);
+
+      marker.addTo(group);
+    });
+
+    // 5. Draw Green Corridor Route Line if active
+    if (activeIncident && (activeIncident as Incident).greenCorridorActive) {
+      const routePoints: [number, number][] = [
+        [activeIncident.lat, activeIncident.lng],
+        ...signals.map(s => [s.lat, s.lng] as [number, number]),
+        [hospitals[0].lat, hospitals[0].lng]
+      ];
+
+      const polyline = L.polyline(routePoints, {
+        color: '#10B981',
+        weight: 5,
+        opacity: 0.85,
+        dashArray: '10, 10'
+      });
+
+      polyline.addTo(group);
+    }
+
+  }, [incidents, ambulances, hospitals, signals, activeIncident]);
+
+  // Center map when active incident changes
+  useEffect(() => {
+    if (leafletInstance.current && activeIncident) {
+      leafletInstance.current.flyTo([activeIncident.lat, activeIncident.lng], 13, {
+        animate: true,
+        duration: 1.2
+      });
+    }
+  }, [activeIncident?.id]);
+
+  return (
+    <div className="relative w-full h-full min-h-[350px] rounded-xl overflow-hidden border border-slate-800 shadow-inner">
+      <div ref={mapRef} style={{ height }} className="w-full" />
+      
+      {/* Map Legend Overlay */}
+      <div className="absolute bottom-3 left-3 bg-slate-950/90 backdrop-blur-md p-2.5 rounded-lg border border-slate-800 text-[10px] font-mono text-slate-300 space-y-1.5 z-[1000] shadow-xl">
+        <div className="font-bold text-slate-200 border-b border-slate-800 pb-1 uppercase tracking-wider">
+          LIVE MAP MAP LEGEND
+        </div>
+        <div className="flex items-center space-x-2">
+          <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse"></span>
+          <span>Critical Accident</span>
+        </div>
+        <div className="flex items-center space-x-2">
+          <span className="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
+          <span>EMS Ambulance</span>
+        </div>
+        <div className="flex items-center space-x-2">
+          <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+          <span>Hospital / Green Corridor</span>
+        </div>
+      </div>
+    </div>
+  );
+};
