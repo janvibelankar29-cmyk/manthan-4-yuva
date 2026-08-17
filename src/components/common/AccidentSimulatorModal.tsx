@@ -65,7 +65,7 @@ export const AccidentSimulatorModal: React.FC<SimulatorProps> = ({ isOpen, onClo
             </div>
           </div>
 
-          <button 
+          <button
             onClick={onClose}
             className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors"
           >
@@ -86,11 +86,10 @@ export const AccidentSimulatorModal: React.FC<SimulatorProps> = ({ isOpen, onClo
                   key={idx}
                   type="button"
                   onClick={() => setLocationIndex(idx)}
-                  className={`p-3 text-left rounded-xl border text-xs transition-all ${
-                    locationIndex === idx
+                  className={`p-3 text-left rounded-xl border text-xs transition-all ${locationIndex === idx
                       ? 'bg-red-500/15 border-red-500 text-white font-semibold shadow-md shadow-red-950/20'
                       : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
-                  }`}
+                    }`}
                 >
                   <div className="font-bold text-slate-200">{loc.label}</div>
                   <div className="text-[11px] text-slate-400 mt-0.5 font-mono">{loc.desc}</div>
@@ -187,11 +186,10 @@ export const AccidentSimulatorModal: React.FC<SimulatorProps> = ({ isOpen, onClo
                     key={num}
                     type="button"
                     onClick={() => setOccupants(num)}
-                    className={`py-1.5 rounded text-xs font-mono font-bold transition-all ${
-                      occupants === num
+                    className={`py-1.5 rounded text-xs font-mono font-bold transition-all ${occupants === num
                         ? 'bg-emerald-500 text-white shadow-md'
                         : 'bg-slate-900 text-slate-400 hover:bg-slate-800'
-                    }`}
+                      }`}
                   >
                     {num}
                   </button>
@@ -207,9 +205,8 @@ export const AccidentSimulatorModal: React.FC<SimulatorProps> = ({ isOpen, onClo
                 PROTOTYPE AI CRASH SEVERITY MODEL
               </span>
               <div className="flex items-center space-x-3">
-                <span className={`text-xl font-black font-mono ${
-                  aiPreview.severity === 'CRITICAL' ? 'text-red-500' : aiPreview.severity === 'SEVERE' ? 'text-orange-500' : 'text-emerald-500'
-                }`}>
+                <span className={`text-xl font-black font-mono ${aiPreview.severity === 'CRITICAL' ? 'text-red-500' : aiPreview.severity === 'SEVERE' ? 'text-orange-500' : 'text-emerald-500'
+                  }`}>
                   CSI: {aiPreview.csiScore}/100 ({aiPreview.severity})
                 </span>
               </div>
@@ -224,16 +221,16 @@ export const AccidentSimulatorModal: React.FC<SimulatorProps> = ({ isOpen, onClo
           {/* Workflow Steps Preview */}
           <div className="grid grid-cols-4 gap-2 text-[10px] font-mono text-center">
             <div className="p-2 rounded bg-slate-950 border border-slate-800 text-slate-300">
-              STEP 1<br/><span className="text-slate-400">IoT Telemetry</span>
+              STEP 1<br /><span className="text-slate-400">IoT Telemetry</span>
             </div>
             <div className="p-2 rounded bg-slate-950 border border-slate-800 text-slate-300">
-              STEP 2<br/><span className="text-slate-400">AI Severity</span>
+              STEP 2<br /><span className="text-slate-400">AI Severity</span>
             </div>
             <div className="p-2 rounded bg-slate-950 border border-slate-800 text-slate-300">
-              STEP 3<br/><span className="text-slate-400">15s SOS Check</span>
+              STEP 3<br /><span className="text-slate-400">15s SOS Check</span>
             </div>
             <div className="p-2 rounded bg-slate-950 border border-slate-800 text-slate-300">
-              STEP 4<br/><span className="text-slate-400">Multi Dispatch</span>
+              STEP 4<br /><span className="text-slate-400">Multi Dispatch</span>
             </div>
           </div>
         </div>

@@ -142,6 +142,7 @@ export const mockDatabase = {
     {
       id: "hosp-aiims",
       name: "AIIMS Nagpur (MIHAN Trauma Center)",
+      type: "Government",
       lat: 21.0620,
       lng: 79.0380,
       distanceKm: 4.5,
@@ -154,6 +155,7 @@ export const mockDatabase = {
     {
       id: "hosp-gmc",
       name: "Government Medical College (GMC) Nagpur",
+      type: "Government",
       lat: 21.1350,
       lng: 79.0930,
       distanceKm: 6.1,
@@ -166,6 +168,7 @@ export const mockDatabase = {
     {
       id: "hosp-wockhardt",
       name: "Wockhardt Super Speciality Hospital",
+      type: "Private",
       lat: 21.1380,
       lng: 79.0720,
       distanceKm: 5.2,
@@ -178,6 +181,7 @@ export const mockDatabase = {
     {
       id: "hosp-alexis",
       name: "Alexis Human Care Hospital",
+      type: "Private",
       lat: 21.1820,
       lng: 79.0780,
       distanceKm: 7.4,
@@ -186,6 +190,58 @@ export const mockDatabase = {
       doctorTeamReady: true,
       status: "READY",
       phone: "0712-7120000"
+    },
+    {
+      id: "hosp-orange-city",
+      name: "Orange City Hospital & Research Institute",
+      type: "Private",
+      lat: 21.1490,
+      lng: 79.0860,
+      distanceKm: 5.8,
+      traumaBedsAvailable: 6,
+      icuCapacity: "8 / 12 Available",
+      doctorTeamReady: true,
+      status: "READY",
+      phone: "0712-6616666"
+    },
+    {
+      id: "hosp-care",
+      name: "CARE Hospitals Nagpur",
+      type: "Private",
+      lat: 21.1270,
+      lng: 79.0580,
+      distanceKm: 6.5,
+      traumaBedsAvailable: 7,
+      icuCapacity: "9 / 14 Available",
+      doctorTeamReady: true,
+      status: "READY",
+      phone: "0712-6660000"
+    },
+    {
+      id: "hosp-lata",
+      name: "Lata Mangeshkar Hospital (DMIMS)",
+      type: "Private",
+      lat: 21.1680,
+      lng: 79.0420,
+      distanceKm: 4.9,
+      traumaBedsAvailable: 10,
+      icuCapacity: "14 / 20 Available",
+      doctorTeamReady: true,
+      status: "READY",
+      phone: "0712-2249830"
+    },
+    {
+      id: "hosp-kingsway",
+      name: "Kingsway Hospitals",
+      type: "Private",
+      lat: 21.1560,
+      lng: 79.0690,
+      distanceKm: 5.5,
+      traumaBedsAvailable: 4,
+      icuCapacity: "5 / 8 Available",
+      doctorTeamReady: true,
+      status: "READY",
+      phone: "0712-6636363"
     }
   ],
 

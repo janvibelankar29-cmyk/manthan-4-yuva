@@ -54,6 +54,7 @@ export interface Ambulance {
 export interface Hospital {
   id: string;
   name: string;
+  type: 'Government' | 'Private';
   lat: number;
   lng: number;
   distanceKm: number;

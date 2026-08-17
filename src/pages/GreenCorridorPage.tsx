@@ -1,10 +1,30 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useAppState } from '../context/StateContext';
 import { LeafletMap } from '../components/common/LeafletMap';
-import { Navigation, Radio, CheckCircle2, Clock, Zap, ArrowRight, ShieldCheck } from 'lucide-react';
+import { Navigation, Radio, CheckCircle2, Clock, Zap, ArrowRight, ShieldCheck, Building2, MapPin, Phone } from 'lucide-react';
 
 export const GreenCorridorPage: React.FC = () => {
-  const { signals, incidents, activeIncident, toggleGreenCorridor } = useAppState();
+  const { signals, incidents, activeIncident, hospitals, toggleGreenCorridor } = useAppState();
+
+  // Haversine distance from active incident
+  const getDistanceKm = (lat1: number, lng1: number, lat2: number, lng2: number): number => {
+    const R = 6371;
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLng = (lng2 - lng1) * Math.PI / 180;
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  };
+
+  // Sort hospitals by distance from active incident
+  const nearbyHospitals = useMemo(() => {
+    if (!activeIncident) return hospitals;
+    return [...hospitals]
+      .map(h => ({
+        ...h,
+        liveDistanceKm: getDistanceKm(activeIncident.lat, activeIncident.lng, h.lat, h.lng)
+      }))
+      .sort((a, b) => a.liveDistanceKm - b.liveDistanceKm);
+  }, [activeIncident, hospitals]);
 
   const isCorridorActive = activeIncident?.greenCorridorActive || signals.some(s => s.status === 'GREEN_PRIORITY');
 
@@ -132,6 +152,96 @@ export const GreenCorridorPage: React.FC = () => {
             })}
           </div>
         </div>
+      </div>
+
+      {/* Nearby Hospitals Panel (Government + Private) */}
+      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4 shadow-xl">
+        <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+          <h2 className="text-xs font-mono font-bold text-slate-200 uppercase flex items-center gap-2">
+            <Building2 className="w-4 h-4 text-emerald-400" />
+            NEARBY HOSPITALS — ALL TYPES
+          </h2>
+          <div className="flex items-center gap-2">
+            <span className="px-2 py-0.5 rounded text-[9px] font-bold bg-blue-900/60 text-blue-300 border border-blue-500/40">🏛️ GOVT</span>
+            <span className="px-2 py-0.5 rounded text-[9px] font-bold bg-purple-900/60 text-purple-300 border border-purple-500/40">🏥 PRIVATE</span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+          {nearbyHospitals.map((hosp, idx) => {
+            const isGovt = hosp.type === 'Government';
+            const isAlerted = hosp.status === 'ALERTED' || hosp.status === 'RECEIVING';
+            const dist = ('liveDistanceKm' in hosp) ? (hosp as any).liveDistanceKm.toFixed(1) : hosp.distanceKm.toFixed(1);
+
+            return (
+              <div
+                key={hosp.id}
+                className={`relative p-4 rounded-xl border transition-all space-y-2 ${
+                  isAlerted
+                    ? 'bg-emerald-950/30 border-emerald-500/50 shadow-md shadow-emerald-950/30'
+                    : isGovt
+                      ? 'bg-blue-950/20 border-blue-500/30 hover:border-blue-400/50'
+                      : 'bg-purple-950/20 border-purple-500/30 hover:border-purple-400/50'
+                }`}
+              >
+                {/* Rank Badge */}
+                <div className={`absolute -top-2 -left-2 w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-black border-2 ${
+                  idx === 0
+                    ? 'bg-emerald-500 border-white text-white'
+                    : 'bg-slate-800 border-slate-700 text-slate-400'
+                }`}>
+                  {idx + 1}
+                </div>
+
+                {/* Hospital Name & Type */}
+                <div className="flex items-start justify-between gap-2">
+                  <div className="text-xs font-bold text-slate-100 leading-tight pr-2">{hosp.name}</div>
+                  <span className={`shrink-0 px-1.5 py-0.5 rounded text-[8px] font-bold ${
+                    isGovt
+                      ? 'bg-blue-600/30 text-blue-300 border border-blue-500/40'
+                      : 'bg-purple-600/30 text-purple-300 border border-purple-500/40'
+                  }`}>
+                    {isGovt ? 'GOVT' : 'PVT'}
+                  </span>
+                </div>
+
+                {/* Distance */}
+                <div className="flex items-center gap-1.5 text-[11px] font-mono">
+                  <MapPin className={`w-3 h-3 ${idx === 0 ? 'text-emerald-400' : 'text-amber-400'}`} />
+                  <span className={`font-bold ${idx === 0 ? 'text-emerald-400' : 'text-amber-400'}`}>{dist} km</span>
+                  <span className="text-slate-500">from crash</span>
+                </div>
+
+                {/* Capacity */}
+                <div className="flex items-center justify-between text-[10px] font-mono text-slate-400">
+                  <span>Trauma: <span className="text-emerald-400 font-bold">{hosp.traumaBedsAvailable}</span> beds</span>
+                  <span>ICU: {hosp.icuCapacity.split('/')[0].trim()}</span>
+                </div>
+
+                {/* Status & Phone */}
+                <div className="flex items-center justify-between">
+                  <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded border ${
+                    isAlerted
+                      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 animate-pulse'
+                      : hosp.status === 'FULL'
+                        ? 'bg-red-500/20 text-red-300 border-red-500/40'
+                        : 'bg-slate-800 text-slate-400 border-slate-700'
+                  }`}>
+                    {hosp.status}
+                  </span>
+                  <div className="flex items-center gap-1 text-[10px] text-slate-500">
+                    <Phone className="w-2.5 h-2.5" />
+                    <span>{hosp.phone}</span>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <p className="text-[10px] text-slate-500 font-mono text-center pt-1">
+          Showing {nearbyHospitals.length} hospitals (Government + Private) sorted by proximity to active incident.
+        </p>
       </div>
 
       {/* Visual Corridor Flow Diagram */}

@@ -90,7 +90,7 @@ export const HospitalResponsePage: React.FC = () => {
       {/* Hospital Cards Grid */}
       <div className="space-y-4">
         <h2 className="text-xs font-mono font-bold text-slate-300 uppercase tracking-wider">
-          NAGPUR EMERGENCY TRAUMA CENTERS
+          NAGPUR EMERGENCY TRAUMA CENTERS (GOVERNMENT + PRIVATE)
         </h2>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -106,7 +106,16 @@ export const HospitalResponsePage: React.FC = () => {
               >
                 <div className="flex items-start justify-between">
                   <div className="space-y-1">
-                    <h3 className="text-base font-bold text-white">{hosp.name}</h3>
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-base font-bold text-white">{hosp.name}</h3>
+                      <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${
+                        hosp.type === 'Government'
+                          ? 'bg-blue-600/30 text-blue-300 border border-blue-500/40'
+                          : 'bg-purple-600/30 text-purple-300 border border-purple-500/40'
+                      }`}>
+                        {hosp.type === 'Government' ? '🏛️ GOVT' : '🏥 PVT'}
+                      </span>
+                    </div>
                     <p className="text-xs text-slate-400 font-mono">
                       Distance: {hosp.distanceKm} km | Phone: {hosp.phone}
                     </p>

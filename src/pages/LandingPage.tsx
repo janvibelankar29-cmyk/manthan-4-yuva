@@ -11,10 +11,8 @@ import {
   CheckCircle2, 
   ArrowRight, 
   Zap, 
-  Award, 
   Radio, 
-  Layers,
-  Sparkles
+  Layers
 } from 'lucide-react';
 
 interface LandingPageProps {
@@ -43,10 +41,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenSimulator }) => 
         <div className="absolute -left-20 -bottom-20 w-96 h-96 bg-blue-600/10 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 space-y-6 max-w-3xl">
-          <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-red-500/10 border border-red-500/30 text-red-400 text-xs font-mono font-semibold">
-            <Sparkles className="w-3.5 h-3.5 text-yellow-400" />
-            <span>PROJECT THEME: VIKASIT BHARAT @ 2047 • SAFE INFRASTRUCTURE</span>
-          </div>
+
 
           <h1 className="text-4xl sm:text-6xl font-black text-white tracking-tight leading-none">
             NirmaanX <br />
@@ -138,32 +133,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenSimulator }) => 
         </div>
       </section>
 
-      {/* Vikasit Bharat Alignment Card */}
-      <section className="p-8 rounded-3xl bg-slate-950 border border-amber-500/30 relative overflow-hidden">
-        <div className="flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="space-y-3 max-w-2xl">
-            <div className="flex items-center space-x-2 text-amber-400 text-xs font-mono font-bold">
-              <Award className="w-4 h-4 text-amber-400" />
-              <span>NATIONAL VISION ALIGNMENT • VIKASIT BHARAT @ 2047</span>
-            </div>
-            <h3 className="text-xl font-black text-white">
-              Transforming Indian Highway Emergency Infrastructure
-            </h3>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              Every second matters after a crash. NirmaanX transforms an accident from an isolated event into a coordinated emergency response — bridging vehicle IoT sensors, smart traffic signals, EMS dispatchers, and hospital emergency trauma teams into a unified zero-delay ecosystem.
-            </p>
-          </div>
 
-          <div className="shrink-0">
-            <button
-              onClick={() => setActiveTab('command')}
-              className="bg-amber-500 hover:bg-amber-400 text-slate-950 px-6 py-3 rounded-xl font-extrabold text-xs shadow-lg shadow-amber-500/20 transition-all"
-            >
-              EXPLORE NAGPUR LIVE NODE
-            </button>
-          </div>
-        </div>
-      </section>
     </div>
   );
 };

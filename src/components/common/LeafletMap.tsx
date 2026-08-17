@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { useAppState } from '../../context/StateContext';
+import { Incident } from '../../types';
 import L from 'leaflet';
 
 interface MapProps {
@@ -131,14 +132,39 @@ export const LeafletMap: React.FC<MapProps> = ({ height = "100%", onSelectIncide
       marker.addTo(group);
     });
 
-    // 3. Render Hospitals
+    // 3. Render Hospitals (Government + Private)
+    // Helper: Haversine distance calculation
+    const getDistanceKm = (lat1: number, lng1: number, lat2: number, lng2: number): number => {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLng = (lng2 - lng1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    };
+
     hospitals.forEach((hosp) => {
       const isAlerted = hosp.status === 'ALERTED' || hosp.status === 'RECEIVING';
+      const isGovt = hosp.type === 'Government';
+
+      // Calculate live distance from active incident
+      const distFromIncident = activeIncident
+        ? getDistanceKm(activeIncident.lat, activeIncident.lng, hosp.lat, hosp.lng).toFixed(1)
+        : hosp.distanceKm.toFixed(1);
 
       const iconHtml = `
         <div class="relative flex items-center justify-center">
-          <div class="w-8 h-8 rounded-lg ${isAlerted ? 'bg-emerald-600 border-2 border-emerald-300 shadow-emerald-500/30' : 'bg-slate-800 border border-slate-700'} flex items-center justify-center text-white text-xs shadow-md">
-            🏥
+          <div class="w-9 h-9 rounded-lg ${
+            isAlerted
+              ? 'bg-emerald-600 border-2 border-emerald-300 shadow-lg shadow-emerald-500/40'
+              : isGovt
+                ? 'bg-blue-700 border-2 border-blue-400 shadow-md shadow-blue-500/30'
+                : 'bg-purple-700 border-2 border-purple-400 shadow-md shadow-purple-500/30'
+          } flex items-center justify-center text-white text-sm shadow-md">
+            ${isGovt ? '🏛️' : '🏥'}
+          </div>
+          ${isAlerted ? '<div class="absolute -inset-1 rounded-lg bg-emerald-500/30 animate-ping -z-10"></div>' : ''}
+          <div class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full ${isGovt ? 'bg-blue-500' : 'bg-purple-500'} flex items-center justify-center text-white text-[7px] font-bold border border-white shadow-sm">
+            ${isGovt ? 'G' : 'P'}
           </div>
         </div>
       `;
@@ -148,10 +174,15 @@ export const LeafletMap: React.FC<MapProps> = ({ height = "100%", onSelectIncide
       });
 
       marker.bindPopup(`
-        <div class="p-2 font-sans">
-          <div class="text-xs font-bold text-emerald-400">${hosp.name}</div>
-          <div class="text-[11px] text-slate-300">Trauma Beds Available: <span class="font-bold text-emerald-400">${hosp.traumaBedsAvailable}</span></div>
-          <div class="text-[11px] text-slate-400 font-mono">ICU: ${hosp.icuCapacity}</div>
+        <div class="p-2.5 font-sans space-y-1.5">
+          <div class="text-xs font-bold ${isAlerted ? 'text-emerald-400' : isGovt ? 'text-blue-400' : 'text-purple-400'}">${hosp.name}</div>
+          <div class="flex items-center gap-1.5">
+            <span class="px-1.5 py-0.5 rounded text-[9px] font-bold ${isGovt ? 'bg-blue-900/60 text-blue-300 border border-blue-500/40' : 'bg-purple-900/60 text-purple-300 border border-purple-500/40'}">${hosp.type}</span>
+            <span class="px-1.5 py-0.5 rounded text-[9px] font-bold ${isAlerted ? 'bg-emerald-900/60 text-emerald-300 border border-emerald-500/40' : 'bg-slate-800 text-slate-400 border border-slate-700'}">${hosp.status}</span>
+          </div>
+          <div class="text-[11px] text-slate-300">Trauma Beds: <span class="font-bold text-emerald-400">${hosp.traumaBedsAvailable}</span> | ICU: ${hosp.icuCapacity}</div>
+          <div class="text-[11px] text-amber-400 font-mono font-bold">📍 ${distFromIncident} km from accident</div>
+          <div class="text-[10px] text-slate-400 font-mono">📞 ${hosp.phone}</div>
         </div>
       `);
 
@@ -219,7 +250,7 @@ export const LeafletMap: React.FC<MapProps> = ({ height = "100%", onSelectIncide
       {/* Map Legend Overlay */}
       <div className="absolute bottom-3 left-3 bg-slate-950/90 backdrop-blur-md p-2.5 rounded-lg border border-slate-800 text-[10px] font-mono text-slate-300 space-y-1.5 z-[1000] shadow-xl">
         <div className="font-bold text-slate-200 border-b border-slate-800 pb-1 uppercase tracking-wider">
-          LIVE MAP MAP LEGEND
+          LIVE MAP LEGEND
         </div>
         <div className="flex items-center space-x-2">
           <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse"></span>
@@ -230,8 +261,16 @@ export const LeafletMap: React.FC<MapProps> = ({ height = "100%", onSelectIncide
           <span>EMS Ambulance</span>
         </div>
         <div className="flex items-center space-x-2">
+          <span className="w-2.5 h-2.5 rounded bg-blue-700 border border-blue-400"></span>
+          <span>Government Hospital</span>
+        </div>
+        <div className="flex items-center space-x-2">
+          <span className="w-2.5 h-2.5 rounded bg-purple-700 border border-purple-400"></span>
+          <span>Private Hospital</span>
+        </div>
+        <div className="flex items-center space-x-2">
           <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-          <span>Hospital / Green Corridor</span>
+          <span>Green Corridor</span>
         </div>
       </div>
     </div>
